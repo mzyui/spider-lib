@@ -884,4 +884,56 @@
 <a href=#884 id=884 data-nosnippet>884</a>        <span class="macro">format!</span>(<span class="string">"{:x}"</span>, hasher.finish())
 <a href=#885 id=885 data-nosnippet>885</a>    }
 <a href=#886 id=886 data-nosnippet>886</a>}
+<a href=#887 id=887 data-nosnippet>887</a>
+<a href=#888 id=888 data-nosnippet>888</a><span class="attr">#[cfg(test)]
+<a href=#889 id=889 data-nosnippet>889</a></span><span class="kw">mod </span>tests {
+<a href=#890 id=890 data-nosnippet>890</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#891 id=891 data-nosnippet>891</a>
+<a href=#892 id=892 data-nosnippet>892</a>    <span class="attr">#[test]
+<a href=#893 id=893 data-nosnippet>893</a>    </span><span class="kw">fn </span>new_request_has_get_defaults() {
+<a href=#894 id=894 data-nosnippet>894</a>        <span class="kw">let </span>request = Request::try_new(<span class="string">"https://example.com/items"</span>).expect(<span class="string">"valid URL"</span>);
+<a href=#895 id=895 data-nosnippet>895</a>
+<a href=#896 id=896 data-nosnippet>896</a>        <span class="macro">assert_eq!</span>(request.url.as_str(), <span class="string">"https://example.com/items"</span>);
+<a href=#897 id=897 data-nosnippet>897</a>        <span class="macro">assert_eq!</span>(request.method, Method::Get);
+<a href=#898 id=898 data-nosnippet>898</a>        <span class="macro">assert_eq!</span>(request.priority(), <span class="number">0</span>);
+<a href=#899 id=899 data-nosnippet>899</a>        <span class="macro">assert!</span>(!request.has_meta());
+<a href=#900 id=900 data-nosnippet>900</a>    }
+<a href=#901 id=901 data-nosnippet>901</a>
+<a href=#902 id=902 data-nosnippet>902</a>    <span class="attr">#[test]
+<a href=#903 id=903 data-nosnippet>903</a>    </span><span class="kw">fn </span>builders_set_method_and_priority() {
+<a href=#904 id=904 data-nosnippet>904</a>        <span class="kw">let </span>request = Request::try_new(<span class="string">"https://example.com/submit"</span>)
+<a href=#905 id=905 data-nosnippet>905</a>            .expect(<span class="string">"valid URL"</span>)
+<a href=#906 id=906 data-nosnippet>906</a>            .with_method(Method::Post)
+<a href=#907 id=907 data-nosnippet>907</a>            .with_priority(<span class="number">10</span>);
+<a href=#908 id=908 data-nosnippet>908</a>
+<a href=#909 id=909 data-nosnippet>909</a>        <span class="macro">assert_eq!</span>(request.method, Method::Post);
+<a href=#910 id=910 data-nosnippet>910</a>        <span class="macro">assert_eq!</span>(request.priority(), <span class="number">10</span>);
+<a href=#911 id=911 data-nosnippet>911</a>    }
+<a href=#912 id=912 data-nosnippet>912</a>
+<a href=#913 id=913 data-nosnippet>913</a>    <span class="attr">#[test]
+<a href=#914 id=914 data-nosnippet>914</a>    </span><span class="kw">fn </span>meta_round_trips_typed_values() {
+<a href=#915 id=915 data-nosnippet>915</a>        <span class="kw">let </span>request = Request::try_new(<span class="string">"https://example.com/items"</span>)
+<a href=#916 id=916 data-nosnippet>916</a>            .expect(<span class="string">"valid URL"</span>)
+<a href=#917 id=917 data-nosnippet>917</a>            .with_meta(<span class="string">"source"</span>, <span class="macro">serde_json::json!</span>(<span class="string">"manual"</span>));
+<a href=#918 id=918 data-nosnippet>918</a>
+<a href=#919 id=919 data-nosnippet>919</a>        <span class="macro">assert!</span>(request.has_meta());
+<a href=#920 id=920 data-nosnippet>920</a>        <span class="macro">assert_eq!</span>(request.get_meta(<span class="string">"source"</span>), <span class="prelude-val">Some</span>(<span class="macro">serde_json::json!</span>(<span class="string">"manual"</span>)));
+<a href=#921 id=921 data-nosnippet>921</a>        <span class="macro">assert_eq!</span>(request.get_meta(<span class="string">"missing"</span>), <span class="prelude-val">None</span>);
+<a href=#922 id=922 data-nosnippet>922</a>
+<a href=#923 id=923 data-nosnippet>923</a>        <span class="kw">let </span>source: <span class="prelude-ty">Option</span>&lt;String&gt; = request.meta_value(<span class="string">"source"</span>).expect(<span class="string">"meta deserializes"</span>);
+<a href=#924 id=924 data-nosnippet>924</a>        <span class="macro">assert_eq!</span>(source.as_deref(), <span class="prelude-val">Some</span>(<span class="string">"manual"</span>));
+<a href=#925 id=925 data-nosnippet>925</a>    }
+<a href=#926 id=926 data-nosnippet>926</a>
+<a href=#927 id=927 data-nosnippet>927</a>    <span class="attr">#[test]
+<a href=#928 id=928 data-nosnippet>928</a>    </span><span class="kw">fn </span>fingerprint_is_stable_and_method_sensitive() {
+<a href=#929 id=929 data-nosnippet>929</a>        <span class="kw">let </span>get = Request::try_new(<span class="string">"https://example.com/items"</span>).expect(<span class="string">"valid URL"</span>);
+<a href=#930 id=930 data-nosnippet>930</a>        <span class="kw">let </span>same = Request::try_new(<span class="string">"https://example.com/items"</span>).expect(<span class="string">"valid URL"</span>);
+<a href=#931 id=931 data-nosnippet>931</a>        <span class="kw">let </span>post = Request::try_new(<span class="string">"https://example.com/items"</span>)
+<a href=#932 id=932 data-nosnippet>932</a>            .expect(<span class="string">"valid URL"</span>)
+<a href=#933 id=933 data-nosnippet>933</a>            .with_method(Method::Post);
+<a href=#934 id=934 data-nosnippet>934</a>
+<a href=#935 id=935 data-nosnippet>935</a>        <span class="macro">assert_eq!</span>(get.fingerprint(), same.fingerprint());
+<a href=#936 id=936 data-nosnippet>936</a>        <span class="macro">assert_ne!</span>(get.fingerprint(), post.fingerprint());
+<a href=#937 id=937 data-nosnippet>937</a>    }
+<a href=#938 id=938 data-nosnippet>938</a>}
 </code></pre></div></section></main></body></html>
