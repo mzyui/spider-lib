@@ -1,0 +1,85 @@
+name: Publish to crates.io
+
+# Manual only. Publishes the workspace crates in dependency order.
+# Crates whose exact version already exists on crates.io are skipped,
+# so re-running after a partial failure is safe.
+# Requires repo secret: CARGO_REGISTRY_TOKEN
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type 4.0.0 to confirm publishing spider-lib 4.0.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-crates-io
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm version
+        if: inputs.confirm != '4.0.0'
+        run: |
+          echo "::error::Confirmation must be exactly 4.0.0"
+          exit 1
+
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Publish crates in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CARGO_REGISTRY_TOKEN}" ]; then
+            echo "::error::CARGO_REGISTRY_TOKEN secret is not set"
+            exit 1
+          fi
+
+          # name:version, dependencies first.
+          # spider-macro 0.1.13 is already on crates.io and will be skipped.
+          crates=(
+            "spider-macro:0.1.13"
+            "spider-util:0.4.0"
+            "spider-middleware:0.4.0"
+            "spider-pipeline:0.4.0"
+            "spider-downloader:1.1.0"
+            "spider-core:3.0.0"
+            "spider-lib:4.0.0"
+          )
+
+          for entry in "${crates[@]}"; do
+            name="${entry%%:*}"
+            version="${entry##*:}"
+            code=$(curl -s -o /dev/null -w '%{http_code}' \
+              -H 'User-Agent: spider-lib-publish-workflow' \
+              "https://crates.io/api/v1/crates/${name}/${version}")
+            if [ "$code" = "200" ]; then
+              echo "skip ${name} ${version} (already on crates.io)"
+              continue
+            fi
+            echo "publishing ${name} ${version}"
+            cargo publish -p "$name" --locked
+            # Wait until the new version is visible before publishing dependents.
+            for i in $(seq 1 30); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' \
+                -H 'User-Agent: spider-lib-publish-workflow' \
+                "https://crates.io/api/v1/crates/${name}/${version}")
+              [ "$code" = "200" ] && break
+              echo "waiting for ${name} ${version} to appear (${i}/30)"
+              sleep 10
+            done
+            if [ "$code" != "200" ]; then
+              echo "::error::${name} ${version} not visible after publish; stopping before dependents"
+              exit 1
+            fi
+          done
+          echo "All crates published (or already present)."
