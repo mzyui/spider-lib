@@ -5,7 +5,6 @@ edition = "2024"
 description = "Shared utility functions and types for the spider-lib ecosystem"
 license = "MIT"
 documentation = "https://docs.rs/spider-util"
-homepage = "https://github.com/mzyui/spider-lib"
 repository = "https://github.com/mzyui/spider-lib"
 readme = "README.md"
 
