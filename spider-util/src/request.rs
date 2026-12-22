@@ -917,7 +917,10 @@ mod tests {
             .with_meta("source", serde_json::json!("manual"));
 
         assert!(request.has_meta());
-        assert_eq!(request.get_meta("source"), Some(serde_json::json!("manual")));
+        assert_eq!(
+            request.get_meta("source"),
+            Some(serde_json::json!("manual"))
+        );
         assert_eq!(request.get_meta("missing"), None);
 
         let source: Option<String> = request.meta_value("source").expect("meta deserializes");
