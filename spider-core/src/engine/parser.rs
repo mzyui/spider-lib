@@ -121,7 +121,7 @@ where
             && self
                 .state
                 .admitted_items
-                .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+                .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                     (current < limit).then_some(current + 1)
                 })
                 .is_err()
@@ -259,10 +259,10 @@ fn spawn_parser_worker<S>(
 
             match parse_output {
                 Ok(()) => {
-                    if !discovery.requests.is_empty() {
-                        if let Err(err) = output.add_requests(discovery.requests).await {
-                            error!("Failed to emit discovery requests: {:?}", err);
-                        }
+                    if !discovery.requests.is_empty()
+                        && let Err(err) = output.add_requests(discovery.requests).await
+                    {
+                        error!("Failed to emit discovery requests: {:?}", err);
                     }
                 }
                 Err(e) => error!("Spider parsing error: {:?}", e),
