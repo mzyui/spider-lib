@@ -884,3 +884,55 @@ impl Request {
         format!("{:x}", hasher.finish())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_request_has_get_defaults() {
+        let request = Request::try_new("https://example.com/items").expect("valid URL");
+
+        assert_eq!(request.url.as_str(), "https://example.com/items");
+        assert_eq!(request.method, Method::Get);
+        assert_eq!(request.priority(), 0);
+        assert!(!request.has_meta());
+    }
+
+    #[test]
+    fn builders_set_method_and_priority() {
+        let request = Request::try_new("https://example.com/submit")
+            .expect("valid URL")
+            .with_method(Method::Post)
+            .with_priority(10);
+
+        assert_eq!(request.method, Method::Post);
+        assert_eq!(request.priority(), 10);
+    }
+
+    #[test]
+    fn meta_round_trips_typed_values() {
+        let request = Request::try_new("https://example.com/items")
+            .expect("valid URL")
+            .with_meta("source", serde_json::json!("manual"));
+
+        assert!(request.has_meta());
+        assert_eq!(request.get_meta("source"), Some(serde_json::json!("manual")));
+        assert_eq!(request.get_meta("missing"), None);
+
+        let source: Option<String> = request.meta_value("source").expect("meta deserializes");
+        assert_eq!(source.as_deref(), Some("manual"));
+    }
+
+    #[test]
+    fn fingerprint_is_stable_and_method_sensitive() {
+        let get = Request::try_new("https://example.com/items").expect("valid URL");
+        let same = Request::try_new("https://example.com/items").expect("valid URL");
+        let post = Request::try_new("https://example.com/items")
+            .expect("valid URL")
+            .with_method(Method::Post);
+
+        assert_eq!(get.fingerprint(), same.fingerprint());
+        assert_ne!(get.fingerprint(), post.fingerprint());
+    }
+}

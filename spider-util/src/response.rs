@@ -1042,3 +1042,92 @@ fn glob_matches(pattern: &str, input: &str) -> bool {
 
     p == pattern.len()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HTML: &str = concat!(
+        "<html><body>",
+        "<h1 class=\"title\">Hello</h1>",
+        "<ul><li class=\"item\">One</li><li class=\"item\">Two</li></ul>",
+        "<a class=\"next\" href=\"/page/2\">Next</a>",
+        "<a class=\"prev\">Prev</a>",
+        "</body></html>"
+    );
+
+    fn response() -> Response {
+        let url = Url::parse("https://example.com/list").expect("valid fixture URL");
+        Response::new(
+            url.clone(),
+            StatusCode::OK,
+            http::header::HeaderMap::new(),
+            bytes::Bytes::from(HTML),
+            url,
+        )
+    }
+
+    #[test]
+    fn css_text_get_returns_first_match() {
+        let list = response().css("h1::text").expect("valid selector");
+
+        assert_eq!(list.len(), 1);
+        assert_eq!(list.get().as_deref(), Some("Hello"));
+    }
+
+    #[test]
+    fn css_text_get_all_returns_every_match_in_order() {
+        let list = response().css("li.item::text").expect("valid selector");
+
+        assert_eq!(list.get_all(), vec!["One".to_string(), "Two".to_string()]);
+    }
+
+    #[test]
+    fn css_attr_extracts_attribute_values() {
+        let response = response();
+
+        let href = response.css("a.next::attr(href)").expect("valid selector");
+        assert_eq!(href.get().as_deref(), Some("/page/2"));
+
+        let missing = response.css("a.prev::attr(href)").expect("valid selector");
+        assert_eq!(missing.len(), 1);
+        assert_eq!(missing.get(), None);
+        assert!(missing.get_all().is_empty());
+    }
+
+    #[test]
+    fn css_without_match_is_empty() {
+        let list = response().css(".missing::text").expect("valid selector");
+
+        assert!(list.is_empty());
+        assert_eq!(list.get(), None);
+        assert!(list.get_all().is_empty());
+    }
+
+    #[test]
+    fn css_chains_from_element_selection() {
+        let items = response()
+            .css("ul")
+            .expect("valid selector")
+            .css("li::text")
+            .expect("valid chained selector");
+
+        assert_eq!(items.get_all(), vec!["One".to_string(), "Two".to_string()]);
+    }
+
+    #[test]
+    fn attrib_reads_attribute_from_selected_element() {
+        let list = response().css("a.next").expect("valid selector");
+
+        assert_eq!(list.attrib("href").as_deref(), Some("/page/2"));
+        assert_eq!(list.attrib("title"), None);
+    }
+
+    #[test]
+    fn css_rejects_invalid_selectors() {
+        let response = response();
+
+        assert!(response.css("::text").is_err());
+        assert!(response.css("h1[").is_err());
+    }
+}
