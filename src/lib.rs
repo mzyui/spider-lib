@@ -120,6 +120,7 @@
 extern crate self as spider_lib;
 
 pub mod prelude;
+pub use log;
 /// Re-export the application-facing prelude.
 ///
 /// Most examples and first integrations start with:
@@ -128,7 +129,6 @@ pub mod prelude;
 /// use spider_lib::prelude::*;
 /// ```
 pub use prelude::*;
-pub use log;
 pub use spider_core::route_by_rule;
 
 // Re-export procedural macros
