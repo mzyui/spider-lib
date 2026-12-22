@@ -5,7 +5,6 @@ edition = "2024"
 description = "Downloader component for the spider-lib web scraping framework"
 license = "MIT"
 documentation = "https://docs.rs/spider-downloader"
-homepage = "https://github.com/mzyui/spider-lib"
 repository = "https://github.com/mzyui/spider-lib"
 readme = "README.md"
 
