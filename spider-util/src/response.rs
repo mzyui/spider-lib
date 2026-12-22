@@ -50,11 +50,11 @@ use serde_json;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
-use std::{str::Utf8Error, str::from_utf8, sync::Arc};
+use std::{rc::Rc, str::Utf8Error, str::from_utf8, sync::Arc};
 use url::Url;
 
 thread_local! {
-    static HTML_CACHE: RefCell<HashMap<u64, Arc<Html>>> = RefCell::new(HashMap::new());
+    static HTML_CACHE: RefCell<HashMap<u64, Rc<Html>>> = RefCell::new(HashMap::new());
 }
 
 const DISCOVERY_RULE_META_KEY: &str = "__discovery_rule";
@@ -922,7 +922,7 @@ impl Response {
         hasher.finish()
     }
 
-    fn cached_html(&self) -> Result<Arc<Html>, Utf8Error> {
+    fn cached_html(&self) -> Result<Rc<Html>, Utf8Error> {
         let cache_key = self.html_cache_key();
 
         HTML_CACHE.with(|cache| {
@@ -931,7 +931,7 @@ impl Response {
             }
 
             let body_str = from_utf8(&self.body)?;
-            let html = Arc::new(Html::parse_document(body_str));
+            let html = Rc::new(Html::parse_document(body_str));
             cache.borrow_mut().insert(cache_key, html.clone());
             Ok(html)
         })

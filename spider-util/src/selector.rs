@@ -11,6 +11,7 @@ use parking_lot::RwLock;
 use scraper::{ElementRef, Html, Selector};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use std::sync::Arc;
 
 // Global selector cache to avoid repeated compilation
@@ -19,8 +20,10 @@ static SELECTOR_CACHE: Lazy<RwLock<HashMap<String, Selector>>> =
 static COMPILED_SELECTOR_CACHE: Lazy<RwLock<HashMap<String, CompiledSelector>>> =
     Lazy::new(|| RwLock::new(HashMap::new()));
 
+type DocumentCache = HashMap<u64, (Arc<str>, Rc<Html>)>;
+
 thread_local! {
-    static DOCUMENT_CACHE: RefCell<HashMap<u64, (Arc<str>, Arc<Html>)>> = RefCell::new(HashMap::new());
+    static DOCUMENT_CACHE: RefCell<DocumentCache> = RefCell::new(HashMap::new());
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -483,7 +486,7 @@ fn with_document<T>(document_hash: u64, document_html: &Arc<str>, f: impl FnOnce
                 parsed.clone()
             }
             _ => {
-                let parsed = Arc::new(Html::parse_document(document_html.as_ref()));
+                let parsed = Rc::new(Html::parse_document(document_html.as_ref()));
                 cache.insert(document_hash, (document_html.clone(), parsed.clone()));
                 parsed
             }
