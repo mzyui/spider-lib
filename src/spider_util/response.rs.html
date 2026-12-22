@@ -50,11 +50,11 @@
 <a href=#50 id=50 data-nosnippet>50</a><span class="kw">use </span>std::cell::RefCell;
 <a href=#51 id=51 data-nosnippet>51</a><span class="kw">use </span>std::collections::HashMap;
 <a href=#52 id=52 data-nosnippet>52</a><span class="kw">use </span>std::hash::{Hash, Hasher};
-<a href=#53 id=53 data-nosnippet>53</a><span class="kw">use </span>std::{str::Utf8Error, str::from_utf8, sync::Arc};
+<a href=#53 id=53 data-nosnippet>53</a><span class="kw">use </span>std::{rc::Rc, str::Utf8Error, str::from_utf8, sync::Arc};
 <a href=#54 id=54 data-nosnippet>54</a><span class="kw">use </span>url::Url;
 <a href=#55 id=55 data-nosnippet>55</a>
 <a href=#56 id=56 data-nosnippet>56</a><span class="macro">thread_local!</span> {
-<a href=#57 id=57 data-nosnippet>57</a>    <span class="kw">static </span>HTML_CACHE: RefCell&lt;HashMap&lt;u64, Arc&lt;Html&gt;&gt;&gt; = RefCell::new(HashMap::new());
+<a href=#57 id=57 data-nosnippet>57</a>    <span class="kw">static </span>HTML_CACHE: RefCell&lt;HashMap&lt;u64, Rc&lt;Html&gt;&gt;&gt; = RefCell::new(HashMap::new());
 <a href=#58 id=58 data-nosnippet>58</a>}
 <a href=#59 id=59 data-nosnippet>59</a>
 <a href=#60 id=60 data-nosnippet>60</a><span class="kw">const </span>DISCOVERY_RULE_META_KEY: <span class="kw-2">&amp;</span>str = <span class="string">"__discovery_rule"</span>;
@@ -922,7 +922,7 @@
 <a href=#922 id=922 data-nosnippet>922</a>        hasher.finish()
 <a href=#923 id=923 data-nosnippet>923</a>    }
 <a href=#924 id=924 data-nosnippet>924</a>
-<a href=#925 id=925 data-nosnippet>925</a>    <span class="kw">fn </span>cached_html(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;Arc&lt;Html&gt;, Utf8Error&gt; {
+<a href=#925 id=925 data-nosnippet>925</a>    <span class="kw">fn </span>cached_html(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;Rc&lt;Html&gt;, Utf8Error&gt; {
 <a href=#926 id=926 data-nosnippet>926</a>        <span class="kw">let </span>cache_key = <span class="self">self</span>.html_cache_key();
 <a href=#927 id=927 data-nosnippet>927</a>
 <a href=#928 id=928 data-nosnippet>928</a>        HTML_CACHE.with(|cache| {
@@ -931,7 +931,7 @@
 <a href=#931 id=931 data-nosnippet>931</a>            }
 <a href=#932 id=932 data-nosnippet>932</a>
 <a href=#933 id=933 data-nosnippet>933</a>            <span class="kw">let </span>body_str = from_utf8(<span class="kw-2">&amp;</span><span class="self">self</span>.body)<span class="question-mark">?</span>;
-<a href=#934 id=934 data-nosnippet>934</a>            <span class="kw">let </span>html = Arc::new(Html::parse_document(body_str));
+<a href=#934 id=934 data-nosnippet>934</a>            <span class="kw">let </span>html = Rc::new(Html::parse_document(body_str));
 <a href=#935 id=935 data-nosnippet>935</a>            cache.borrow_mut().insert(cache_key, html.clone());
 <a href=#936 id=936 data-nosnippet>936</a>            <span class="prelude-val">Ok</span>(html)
 <a href=#937 id=937 data-nosnippet>937</a>        })
