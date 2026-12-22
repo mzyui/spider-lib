@@ -115,3 +115,89 @@ impl<I: ScrapedItem> Pipeline<I> for DeduplicationPipeline<I> {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pipeline::Pipeline;
+    use std::any::Any;
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    struct TestItem {
+        url: String,
+        title: String,
+    }
+
+    impl TestItem {
+        fn new(url: &str, title: &str) -> Self {
+            Self {
+                url: url.to_string(),
+                title: title.to_string(),
+            }
+        }
+    }
+
+    impl ScrapedItem for TestItem {
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+
+        fn box_clone(&self) -> Box<dyn ScrapedItem + Send + Sync> {
+            Box::new(self.clone())
+        }
+
+        fn to_json_value(&self) -> Value {
+            serde_json::json!({ "url": self.url, "title": self.title })
+        }
+    }
+
+    #[tokio::test]
+    async fn unique_items_pass_and_duplicates_are_dropped() {
+        let pipeline = DeduplicationPipeline::<TestItem>::new(["url"]);
+
+        let first = pipeline
+            .process_item(TestItem::new("https://example.com/1", "One"))
+            .await
+            .expect("first item processes");
+        assert_eq!(first, Some(TestItem::new("https://example.com/1", "One")));
+
+        let duplicate = pipeline
+            .process_item(TestItem::new("https://example.com/1", "One again"))
+            .await
+            .expect("duplicate item processes");
+        assert_eq!(duplicate, None);
+
+        let other = pipeline
+            .process_item(TestItem::new("https://example.com/2", "One"))
+            .await
+            .expect("distinct item processes");
+        assert_eq!(other, Some(TestItem::new("https://example.com/2", "One")));
+    }
+
+    #[tokio::test]
+    async fn restored_state_still_drops_seen_items() {
+        let pipeline = DeduplicationPipeline::<TestItem>::new(["url"]);
+        pipeline
+            .process_item(TestItem::new("https://example.com/1", "One"))
+            .await
+            .expect("item processes");
+
+        let state = pipeline
+            .get_state()
+            .await
+            .expect("state serializes")
+            .expect("state is present");
+
+        let restored = DeduplicationPipeline::<TestItem>::new(["url"]);
+        restored
+            .restore_state(state)
+            .await
+            .expect("state restores");
+
+        let duplicate = restored
+            .process_item(TestItem::new("https://example.com/1", "One"))
+            .await
+            .expect("duplicate item processes");
+        assert_eq!(duplicate, None);
+    }
+}
