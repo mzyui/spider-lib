@@ -189,10 +189,7 @@ mod tests {
             .expect("state is present");
 
         let restored = DeduplicationPipeline::<TestItem>::new(["url"]);
-        restored
-            .restore_state(state)
-            .await
-            .expect("state restores");
+        restored.restore_state(state).await.expect("state restores");
 
         let duplicate = restored
             .process_item(TestItem::new("https://example.com/1", "One"))
