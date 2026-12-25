@@ -27,7 +27,7 @@ bincode = { workspace = true, optional = true }
 dirs = { workspace = true, optional = true }
 cookie = { workspace = true, optional = true }
 cookie_store = { workspace = true, optional = true }
-time = { workspace = true, optional = true }
+time = { workspace = true, optional = true, features = ["formatting", "parsing"] }
 robotstxt = { workspace = true, optional = true }
 ua_generator = { workspace = true, optional = true }
 seahash.workspace = true
