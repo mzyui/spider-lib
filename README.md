@@ -2,6 +2,7 @@
 
 [![crates.io](https://img.shields.io/crates/v/spider-lib.svg)](https://crates.io/crates/spider-lib)
 [![crates.io downloads](https://img.shields.io/crates/d/spider-lib.svg)](https://crates.io/crates/spider-lib)
+[![CI](https://github.com/mzyui/spider-lib/actions/workflows/ci.yml/badge.svg)](https://github.com/mzyui/spider-lib/actions/workflows/ci.yml)
 [![rust edition](https://img.shields.io/badge/edition-2024-orange.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
 [![stable docs](https://img.shields.io/docsrs/spider-lib?label=stable%20docs)](https://docs.rs/spider-lib)
 [![latest docs](https://img.shields.io/badge/latest-docs-blue)](https://mzyui.github.io/spider-lib)
@@ -10,24 +11,6 @@
 `spider-lib` is an async web scraping framework for Rust with a layout that will feel familiar if you have used Scrapy before: spiders define crawl logic, the runtime schedules and downloads requests, middleware can shape traffic, and pipelines handle extracted items.
 
 The workspace is split into small crates, but the root crate is the easiest place to start. It re-exports the common pieces through `spider_lib::prelude::*`, so a normal application does not need to wire the lower-level crates by hand.
-
-## Why this crate exists
-
-`spider-lib` is meant for projects that need more structure than a one-off `reqwest` plus ad-hoc HTML parsing script:
-
-- multiple follow-up requests from each page
-- shared crawl state
-- middleware for retries, rate limiting, cookies, robots, or proxying
-- pipelines for validation, deduplication, and output
-- typed item schemas that can drive validation and export mapping
-- a runtime that keeps the crawling loop organized
-
-If you only need to fetch one or two pages, the lower ceremony of plain `reqwest` may still be a better fit.
-
-By default, the built-in reqwest downloader now sends a balanced set of
-browser-like headers when a request does not already define them. That helps
-HTML crawling behave more like a normal browser without taking control away
-from spiders or middleware that set headers explicitly.
 
 ## Installation
 
@@ -40,65 +23,9 @@ serde_json = "1.0"
 
 `serde` and `serde_json` are required when you use `#[scraped_item]`.
 
-## Recommended path
-
-For most projects, the smoothest path is:
-
-1. start with `use spider_lib::prelude::*;`
-2. implement `Spider`
-3. build a runtime with `CrawlerBuilder`
-4. add middleware for HTTP behavior
-5. add pipelines for item shaping and output
-
-Only drop to the lower-level crates when you need deeper runtime control or
-want to publish reusable extensions.
-
-If you are coming from Scrapy, start with the dedicated migration guide in
-[`MIGRATION.md`](MIGRATION.md) before porting an existing spider.
-
-## Typed data workflow
-
-`#[scraped_item]` now generates typed schema metadata in addition to the
-existing `ScrapedItem` implementation. That schema can drive validation,
-export ordering, and schema-version tagging without forcing you to hand-maintain
-JSON field lists.
-
-```rust,ignore
-use spider_lib::prelude::*;
-
-#[scraped_item]
-struct Quote {
-    text: String,
-    author: String,
-    tags: Vec<String>,
-    source_url: Option<String>,
-}
-
-let crawler = CrawlerBuilder::new(MySpider)
-    .crawl_shape_preset(CrawlShapePreset::ApiHeavy)
-    .add_pipeline(SchemaValidationPipeline::<Quote>::new().expect_schema_version(1))
-    .add_pipeline(
-        CsvPipeline::new("output/quotes.csv")?.with_schema_export_config(
-            SchemaExportConfig::new().with_field_alias("source_url", "url"),
-        ),
-    )
-    .build()
-    .await?;
-```
-
-If you are crawling APIs or want a minimal request shape, disable the default
-header profile with:
-
-```rust,ignore
-let crawler = CrawlerBuilder::new(MySpider)
-    .browser_like_headers(false)
-    .build()
-    .await?;
-```
-
 ## Quick start
 
-This is the smallest useful shape of a spider in the current API:
+This is the smallest useful shape of a spider in the current API. The same code is compile-checked as a doctest in the crate docs, so it cannot drift from the API. For an even smaller runnable version, see `cargo run --example minimal`.
 
 ```rust,ignore
 use spider_lib::prelude::*;
@@ -184,11 +111,11 @@ cargo run --example sitemap
 cargo run --example request_priority
 ```
 
-`minimal` is the quickest smoke example.
+`minimal` is the quickest smoke example: one request to `example.com`, one item.
+
+`books` crawls `books.toscrape.com` and prints the final page and item counts.
 
 `sitemap` shows runtime-managed sitemap discovery and page metadata extraction.
-
-That example crawls `books.toscrape.com` and prints the final page and item counts.
 
 `request_priority` is a local scheduler demo that shows higher-priority
 requests being dequeued first without needing network access.
@@ -217,6 +144,80 @@ cargo run --example kusonime --features "live-stats pipeline-stream-json"
 `kusonime` writes streaming JSON output to `output/kusonime-stream.json`.
 
 These examples depend on public sites being reachable, so they are good smoke runs but still network-dependent.
+
+## Why this crate exists
+
+`spider-lib` is meant for projects that need more structure than a one-off `reqwest` plus ad-hoc HTML parsing script:
+
+- multiple follow-up requests from each page
+- shared crawl state
+- middleware for retries, rate limiting, cookies, robots, or proxying
+- pipelines for validation, deduplication, and output
+- typed item schemas that can drive validation and export mapping
+- a runtime that keeps the crawling loop organized
+
+If you only need to fetch one or two pages, the lower ceremony of plain `reqwest` may still be a better fit.
+
+By default, the built-in reqwest downloader now sends a balanced set of
+browser-like headers when a request does not already define them. That helps
+HTML crawling behave more like a normal browser without taking control away
+from spiders or middleware that set headers explicitly.
+
+## Recommended path
+
+For most projects, the smoothest path is:
+
+1. start with `use spider_lib::prelude::*;`
+2. implement `Spider`
+3. build a runtime with `CrawlerBuilder`
+4. add middleware for HTTP behavior
+5. add pipelines for item shaping and output
+
+Only drop to the lower-level crates when you need deeper runtime control or
+want to publish reusable extensions.
+
+If you are coming from Scrapy, start with the dedicated migration guide in
+[`MIGRATION.md`](MIGRATION.md) before porting an existing spider.
+
+## Typed data workflow
+
+`#[scraped_item]` now generates typed schema metadata in addition to the
+existing `ScrapedItem` implementation. That schema can drive validation,
+export ordering, and schema-version tagging without forcing you to hand-maintain
+JSON field lists.
+
+```rust,ignore
+use spider_lib::prelude::*;
+
+#[scraped_item]
+struct Quote {
+    text: String,
+    author: String,
+    tags: Vec<String>,
+    source_url: Option<String>,
+}
+
+let crawler = CrawlerBuilder::new(MySpider)
+    .crawl_shape_preset(CrawlShapePreset::ApiHeavy)
+    .add_pipeline(SchemaValidationPipeline::<Quote>::new().expect_schema_version(1))
+    .add_pipeline(
+        CsvPipeline::new("output/quotes.csv")?.with_schema_export_config(
+            SchemaExportConfig::new().with_field_alias("source_url", "url"),
+        ),
+    )
+    .build()
+    .await?;
+```
+
+If you are crawling APIs or want a minimal request shape, disable the default
+header profile with:
+
+```rust,ignore
+let crawler = CrawlerBuilder::new(MySpider)
+    .browser_like_headers(false)
+    .build()
+    .await?;
+```
 
 ## How the crawl loop fits together
 
