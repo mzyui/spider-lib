@@ -55,3 +55,52 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --workspace --examples --all-features
+
+  features:
+    name: Feature ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: (none)
+            args: --no-default-features
+          - name: (default)
+            args: ""
+          - name: core
+            args: --no-default-features --features core
+          - name: live-stats
+            args: --no-default-features --features live-stats
+          - name: middleware-cache
+            args: --no-default-features --features middleware-cache
+          - name: middleware-autothrottle
+            args: --no-default-features --features middleware-autothrottle
+          - name: middleware-proxy
+            args: --no-default-features --features middleware-proxy
+          - name: middleware-user-agent
+            args: --no-default-features --features middleware-user-agent
+          - name: middleware-robots
+            args: --no-default-features --features middleware-robots
+          - name: middleware-cookies
+            args: --no-default-features --features middleware-cookies
+          - name: pipeline-csv
+            args: --no-default-features --features pipeline-csv
+          - name: pipeline-json
+            args: --no-default-features --features pipeline-json
+          - name: pipeline-jsonl
+            args: --no-default-features --features pipeline-jsonl
+          - name: pipeline-sqlite
+            args: --no-default-features --features pipeline-sqlite
+          - name: pipeline-stream-json
+            args: --no-default-features --features pipeline-stream-json
+          - name: checkpoint
+            args: --no-default-features --features checkpoint
+          - name: cookie-store
+            args: --no-default-features --features cookie-store
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: feature-${{ matrix.name }}
+      - run: cargo check -p spider-lib ${{ matrix.args }}
