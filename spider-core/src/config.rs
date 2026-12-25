@@ -1034,3 +1034,57 @@ impl ItemProcessorConfig {
         self
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn url(raw: &str) -> Url {
+        Url::parse(raw).expect("valid test url")
+    }
+
+    #[test]
+    fn empty_rule_matches_everything() {
+        let rule = DiscoveryRule::new("all");
+        assert!(rule.matches_response(&url("https://example.com/anything")));
+    }
+
+    #[test]
+    fn allow_domains_match_host_and_subdomains_only() {
+        let rule = DiscoveryRule::new("docs").with_allow_domains(["example.com"]);
+        assert!(rule.matches_response(&url("https://example.com/page")));
+        assert!(rule.matches_response(&url("https://docs.example.com/page")));
+        assert!(!rule.matches_response(&url("https://evil-example.com/page")));
+        assert!(!rule.matches_response(&url("https://example.com.evil.com/page")));
+        assert!(!rule.matches_response(&url("https://other.org/page")));
+    }
+
+    #[test]
+    fn deny_domains_and_path_prefixes_exclude() {
+        let rule = DiscoveryRule::new("filtered")
+            .with_deny_domains(["ads.example.com"])
+            .with_deny_path_prefixes(["/admin/"]);
+        assert!(rule.matches_response(&url("https://example.com/page")));
+        assert!(!rule.matches_response(&url("https://ads.example.com/banner")));
+        assert!(!rule.matches_response(&url("https://example.com/admin/users")));
+    }
+
+    #[test]
+    fn allow_path_prefixes_and_glob_patterns() {
+        let rule = DiscoveryRule::new("catalogue")
+            .with_allow_path_prefixes(["/catalogue/"])
+            .with_deny_patterns(["*/page-*.html"]);
+        assert!(rule.matches_response(&url("https://shop.example/catalogue/item-1.html")));
+        assert!(!rule.matches_response(&url("https://shop.example/catalogue/page-2.html")));
+        assert!(!rule.matches_response(&url("https://shop.example/blog/post.html")));
+    }
+
+    #[test]
+    fn discovery_config_defaults_are_disabled() {
+        let config = DiscoveryConfig::default();
+        assert_eq!(config.mode, DiscoveryMode::Disabled);
+        assert!(!config.discover_sitemaps);
+        assert!(!config.extract_page_metadata);
+        assert!(config.rules.is_empty());
+    }
+}

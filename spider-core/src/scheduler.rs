@@ -741,10 +741,9 @@ impl Scheduler {
 
     /// Returns `true` if `fingerprint` has already been visited.
     pub fn is_visited(&self, fingerprint: &str) -> bool {
-        if !self.bloom.read().might_contain(fingerprint) {
-            return false;
-        }
-
+        // Buffer and cache are authoritative and are updated as soon as a
+        // fingerprint is marked; the bloom filter only catches up on the
+        // next flush, so it must not gate the definitive checks.
         {
             let buffer = self.buffer.lock();
             if buffer.contains(fingerprint) {
@@ -752,7 +751,15 @@ impl Scheduler {
             }
         }
 
-        self.visited.contains_key(fingerprint)
+        if self.visited.contains_key(fingerprint) {
+            return true;
+        }
+
+        // Not in buffer or cache: the bloom filter can only confirm a
+        // possible hit for entries evicted from the cache, which count as
+        // not visited.
+        let _ = self.bloom.read().might_contain(fingerprint);
+        false
     }
 
     fn flush_buffer_now(&self) {
@@ -818,5 +825,124 @@ impl Scheduler {
 
     fn pop_request(&self) -> Option<Request> {
         self.queue.lock().pop().map(|scheduled| scheduled.request)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn request(url: &str) -> Request {
+        Request::try_new(url).expect("valid test url")
+    }
+
+    #[tokio::test]
+    async fn higher_priority_requests_dequeue_first() {
+        let (scheduler, request_rx) = Scheduler::new(None, 16);
+        scheduler
+            .enqueue_requests_batch(vec![
+                request("https://example.com/list"),
+                request("https://example.com/archive").with_priority(-5),
+                request("https://example.com/detail/important").with_priority(10),
+                request("https://example.com/detail/also-important").with_priority(4),
+            ])
+            .await
+            .expect("batch enqueues");
+
+        let mut order = Vec::new();
+        for _ in 0..4 {
+            let received = request_rx.recv().await.expect("request dispatched");
+            order.push(received.priority());
+            scheduler.complete_request();
+        }
+        assert_eq!(order, vec![10, 4, 0, -5]);
+        scheduler.shutdown().await.expect("shutdown");
+    }
+
+    #[tokio::test]
+    async fn same_priority_requests_dequeue_fifo() {
+        let (scheduler, request_rx) = Scheduler::new(None, 16);
+        scheduler
+            .enqueue_requests_batch(vec![
+                request("https://example.com/first"),
+                request("https://example.com/second"),
+                request("https://example.com/third"),
+            ])
+            .await
+            .expect("batch enqueues");
+
+        let mut order = Vec::new();
+        for _ in 0..3 {
+            let received = request_rx.recv().await.expect("request dispatched");
+            order.push(received.url.path().to_string());
+            scheduler.complete_request();
+        }
+        assert_eq!(order, vec!["/first", "/second", "/third"]);
+        scheduler.shutdown().await.expect("shutdown");
+    }
+
+    #[tokio::test]
+    async fn batch_enqueue_deduplicates_within_the_batch() {
+        let (scheduler, _request_rx) = Scheduler::new(None, 16);
+        let accepted = scheduler
+            .enqueue_requests_batch(vec![
+                request("https://example.com/page"),
+                request("https://example.com/page"),
+                request("https://example.com/other"),
+            ])
+            .await
+            .expect("batch enqueues");
+        assert_eq!(accepted, 2);
+        scheduler.shutdown().await.expect("shutdown");
+    }
+
+    #[tokio::test]
+    async fn marked_fingerprint_is_visited_before_bloom_flush() {
+        let (scheduler, _request_rx) = Scheduler::new(None, 16);
+        // Simulate mark_visited having updated buffer + cache while the
+        // bloom filter has not been flushed yet.
+        scheduler.buffer.lock().insert("fingerprint-a".to_string());
+        scheduler.visited.insert("fingerprint-a".to_string(), true);
+        assert!(scheduler.is_visited("fingerprint-a"));
+        assert!(!scheduler.is_visited("fingerprint-never-seen"));
+        scheduler.shutdown().await.expect("shutdown");
+    }
+
+    #[tokio::test]
+    async fn mark_visited_blocks_reenqueue() {
+        let (scheduler, _request_rx) = Scheduler::new(None, 16);
+        let req = request("https://example.com/seen");
+        scheduler
+            .mark_visited(req.fingerprint())
+            .await
+            .expect("mark visited");
+        // mark_visited is processed by the scheduler task; poll briefly.
+        for _ in 0..100 {
+            if !scheduler.should_enqueue(&req) {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert!(!scheduler.should_enqueue(&req));
+        assert!(scheduler.should_enqueue(&request("https://example.com/unseen")));
+        scheduler.shutdown().await.expect("shutdown");
+    }
+
+    #[tokio::test]
+    async fn pending_count_tracks_enqueue_and_complete() {
+        let (scheduler, request_rx) = Scheduler::new(None, 16);
+        assert!(scheduler.is_empty());
+        scheduler
+            .enqueue_request(request("https://example.com/one"))
+            .await
+            .expect("enqueue");
+        let _received = request_rx.recv().await.expect("request dispatched");
+        assert_eq!(scheduler.pending_count(), 1);
+        scheduler.complete_request();
+        assert_eq!(scheduler.pending_count(), 0);
+        // Completing past zero must not underflow.
+        scheduler.complete_request();
+        assert_eq!(scheduler.pending_count(), 0);
+        scheduler.shutdown().await.expect("shutdown");
     }
 }
