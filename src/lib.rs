@@ -34,7 +34,7 @@
 //!
 //! ## Quick start
 //!
-//! ```rust,ignore
+//! ```rust,no_run
 //! use spider_lib::prelude::*;
 //!
 //! #[scraped_item]
