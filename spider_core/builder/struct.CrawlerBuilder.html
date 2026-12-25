@@ -148,7 +148,7 @@ lookup, or <code>robots.txt</code> enforcement.</p>
     .add_middleware(RetryMiddleware::new())
     .build()
     .<span class="kw">await</span><span class="question-mark">?</span>;</code></pre></div></div></details><details class="toggle method-toggle" open><summary><section id="method.add_pipeline" class="method"><a class="src rightside" href="../../src/spider_core/builder.rs.html#572-578">Source</a><h4 class="code-header">pub fn <a href="#method.add_pipeline" class="fn">add_pipeline</a>&lt;P&gt;(self, pipeline: P) -&gt; Self<div class="where">where
-    P: <a class="trait" href="../../spider_pipeline/pipeline/trait.Pipeline.html" title="trait spider_pipeline::pipeline::Pipeline">Pipeline</a>&lt;S::<a class="associatedtype" href="../spider/trait.Spider.html#associatedtype.Item" title="type spider_core::spider::Spider::Item">Item</a>&gt; + 'static,</div></h4></section></summary><div class="docblock"><p>Adds a pipeline to the crawler’s pipeline stack.</p>
+    P: Pipeline&lt;S::<a class="associatedtype" href="../spider/trait.Spider.html#associatedtype.Item" title="type spider_core::spider::Spider::Item">Item</a>&gt; + 'static,</div></h4></section></summary><div class="docblock"><p>Adds a pipeline to the crawler’s pipeline stack.</p>
 <p>Pipelines process scraped items after they are extracted by the spider.
 They can be used for validation, transformation, deduplication, or
 storage (e.g., writing to files or databases).</p>

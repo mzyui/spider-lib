@@ -2,7 +2,7 @@
     <a class="trait" href="https://doc.rust-lang.org/1.101.0/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a>
     + <a class="trait" href="https://doc.rust-lang.org/1.101.0/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a>
     + 'static {
-    type <a href="#associatedtype.Item" class="associatedtype">Item</a>: ScrapedItem;
+    type <a href="#associatedtype.Item" class="associatedtype">Item</a>: <a class="trait" href="../../spider_util/item/trait.ScrapedItem.html" title="trait spider_util::item::ScrapedItem">ScrapedItem</a>;
     type <a href="#associatedtype.State" class="associatedtype">State</a>: <a class="trait" href="https://doc.rust-lang.org/1.101.0/core/default/trait.Default.html" title="trait core::default::Default">Default</a> + <a class="trait" href="https://doc.rust-lang.org/1.101.0/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a> + <a class="trait" href="https://doc.rust-lang.org/1.101.0/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a>;
 
     // Required method
@@ -20,7 +20,7 @@
 }</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Defines the contract for a spider.</p>
 <h3 id="type-parameters"><a class="doc-anchor" href="#type-parameters">§</a>Type Parameters</h3>
 <ul>
-<li><code>Item</code>: The type of scraped data structure (must implement [<code>ScrapedItem</code>])</li>
+<li><code>Item</code>: The type of scraped data structure (must implement <a href="../../spider_util/item/trait.ScrapedItem.html" title="trait spider_util::item::ScrapedItem"><code>ScrapedItem</code></a>)</li>
 <li><code>State</code>: The type of shared state (must implement <code>Default</code>)</li>
 </ul>
 <h3 id="design-notes"><a class="doc-anchor" href="#design-notes">§</a>Design Notes</h3>
@@ -36,8 +36,8 @@ async tasks. State that needs mutation should be stored in the associated
 <li><a href="trait.Spider.html#tymethod.parse" title="method spider_core::spider::Spider::parse"><code>parse</code></a> receives a <a href="struct.ParseContext.html" title="struct spider_core::spider::ParseContext"><code>ParseContext</code></a> for each response</li>
 <li>emitted items go to pipelines and emitted requests go back to the scheduler</li>
 </ol>
-</div></details><h2 id="required-associated-types" class="section-header">Required Associated Types<a href="#required-associated-types" class="anchor">§</a></h2><div class="methods"><details class="toggle" open><summary><section id="associatedtype.Item" class="method"><a class="src rightside" href="../../src/spider_core/spider.rs.html#317">Source</a><h4 class="code-header">type <a href="#associatedtype.Item" class="associatedtype">Item</a>: ScrapedItem</h4></section></summary><div class="docblock"><p>The type of item that the spider scrapes.</p>
-<p>This associated type must implement the [<code>ScrapedItem</code>] trait, which
+</div></details><h2 id="required-associated-types" class="section-header">Required Associated Types<a href="#required-associated-types" class="anchor">§</a></h2><div class="methods"><details class="toggle" open><summary><section id="associatedtype.Item" class="method"><a class="src rightside" href="../../src/spider_core/spider.rs.html#317">Source</a><h4 class="code-header">type <a href="#associatedtype.Item" class="associatedtype">Item</a>: <a class="trait" href="../../spider_util/item/trait.ScrapedItem.html" title="trait spider_util::item::ScrapedItem">ScrapedItem</a></h4></section></summary><div class="docblock"><p>The type of item that the spider scrapes.</p>
+<p>This associated type must implement the <a href="../../spider_util/item/trait.ScrapedItem.html" title="trait spider_util::item::ScrapedItem"><code>ScrapedItem</code></a> trait, which
 provides methods for type erasure, cloning, and JSON serialization.
 Use the <code>#[scraped_item]</code> procedural macro to automatically implement
 all required traits for your data structures.</p>
