@@ -1,5 +1,5 @@
 (function() {
-    const implementors = Object.fromEntries([["spider_util",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/iter/traits/collect/trait.IntoIterator.html\" title=\"trait core::iter::traits::collect::IntoIterator\">IntoIterator</a> for <a class=\"struct\" href=\"spider_util/selector/struct.SelectorList.html\" title=\"struct spider_util::selector::SelectorList\">SelectorList</a>",0]]]]);
+    const implementors = Object.fromEntries([["spider_util",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.101.0/core/iter/traits/collect/trait.IntoIterator.html\" title=\"trait core::iter::traits::collect::IntoIterator\">IntoIterator</a> for <a class=\"struct\" href=\"spider_util/selector/struct.SelectorList.html\" title=\"struct spider_util::selector::SelectorList\">SelectorList</a>",0]]]]);
     if (window.register_implementors) {
         window.register_implementors(implementors);
     } else {
